@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2E7D32">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>CropCare AI 🌱 — Plant Disease Detection</title>
+  <meta name="description" content="AI-powered plant disease detection system. Scan leaves to identify diseases and get treatment remedies in English and Tamil.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app-container" id="appContainer">
+
+  <!-- ============================================
+       1. HOME SCREEN
+       ============================================ -->
+  <section id="homeScreen" class="screen home-screen active">
+    <div class="home-hero">
+      <div class="status-bar light">
+        <span>20:00</span>
+        <div class="status-bar-icons">
+          <span>📶</span><span>🔋</span>
+        </div>
+      </div>
+      <h1 class="home-logo anim-slide-up">CropCare AI 🌱</h1>
+      <p class="home-subtitle anim-slide-up anim-delay-1">Instant plant disease detection powered by AI. Scan a leaf and get treatment remedies.</p>
+    </div>
+
+    <div class="action-cards">
+      <div class="action-card ripple" id="btnCapture" onclick="navigateTo('cameraScreen')">
+        <div class="action-card-icon">📷</div>
+        <div class="action-card-content">
+          <div class="action-card-title">Capture Image</div>
+          <div class="action-card-desc">Use your camera to take a photo of the affected leaf</div>
+        </div>
+        <span class="action-card-arrow">›</span>
+      </div>
+      <div class="action-card ripple" id="btnUpload" onclick="navigateTo('uploadScreen')">
+        <div class="action-card-icon">🖼️</div>
+        <div class="action-card-content">
+          <div class="action-card-title">Upload Image</div>
+          <div class="action-card-desc">Select an existing photo from your device gallery</div>
+        </div>
+        <span class="action-card-arrow">›</span>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value" id="statScans">0</div>
+        <div class="stat-label">Scans Done</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">38</div>
+        <div class="stat-label">Diseases</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">14</div>
+        <div class="stat-label">Crops</div>
+      </div>
+    </div>
+
+    <div class="info-banner anim-slide-up anim-delay-3">
+      <span class="info-banner-icon">💡</span>
+      <p class="info-banner-text">Works completely offline. Your images never leave your device.</p>
+    </div>
+  </section>
+
+  <!-- ============================================
+       2. CAMERA SCREEN
+       ============================================ -->
+  <section id="cameraScreen" class="screen camera-screen">
+    <div class="camera-view">
+      <div class="camera-preview-area">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <img id="capturedImage" class="captured-preview" alt="Captured leaf">
+        <div class="camera-guide" id="cameraGuide"></div>
+      </div>
+
+      <div class="camera-overlay">
+        <div class="camera-top-bar">
+          <button class="back-btn" onclick="stopCamera(); navigateTo('homeScreen');">✕</button>
+          <span style="color: white; font-size: 0.85rem; font-weight: 600; font-family: var(--font);">Camera</span>
+          <div style="width:40px;"></div>
+        </div>
+
+        <div class="camera-controls" id="cameraControls">
+          <button class="camera-retake-btn hidden" id="retakeBtn" onclick="retakePhoto()">↺</button>
+          <button class="capture-btn" id="captureBtn" onclick="capturePhoto()"></button>
+          <div style="width:44px;"></div>
+        </div>
+      </div>
+
+      <button class="analyze-fab" id="cameraAnalyzeFab" onclick="startAnalysis()">
+        🔬 Analyze Leaf
+      </button>
+    </div>
+    <canvas id="captureCanvas"></canvas>
+  </section>
+
+  <!-- ============================================
+       3. UPLOAD SCREEN
+       ============================================ -->
+  <section id="uploadScreen" class="screen upload-screen">
+    <div class="status-bar">
+      <span>20:00</span>
+      <div class="status-bar-icons">
+        <span>📶</span><span>🔋</span>
+      </div>
+    </div>
+    <div class="app-bar">
+      <button class="back-btn" onclick="navigateTo('homeScreen')">‹</button>
+      <span class="bar-title">Upload Image</span>
+    </div>
+
+    <div class="upload-content">
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <span class="upload-zone-icon">📁</span>
+        <div class="upload-zone-title">Tap to Upload</div>
+        <div class="upload-zone-desc">Select a photo of a plant leaf from your gallery<br>JPG, PNG supported</div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
+
+      <div class="upload-preview-container" id="uploadPreviewContainer">
+        <img id="uploadPreviewImage" alt="Selected leaf preview">
+        <div class="upload-preview-info">
+          <div>
+            <div class="upload-preview-name" id="uploadFileName">leaf_photo.jpg</div>
+            <div class="upload-preview-size" id="uploadFileSize">1.2 MB</div>
+          </div>
+          <button class="upload-change-btn" onclick="document.getElementById('fileInput').click()">Change</button>
+        </div>
+      </div>
+
+      <button class="analyze-fab" id="uploadAnalyzeFab" onclick="startAnalysis()" style="position:relative; bottom:auto; left:auto; transform:none; margin-top:20px; width:100%;">
+        🔬 Analyze Leaf
+      </button>
+    </div>
+  </section>
+
+  <!-- ============================================
+       4. LANGUAGE SELECTION SCREEN
+       ============================================ -->
+  <section id="languageScreen" class="screen language-screen">
+    <div class="status-bar">
+      <span>20:00</span>
+      <div class="status-bar-icons">
+        <span>📶</span><span>🔋</span>
+      </div>
+    </div>
+    <div class="app-bar">
+      <button class="back-btn" onclick="goBackFromLanguage()">‹</button>
+      <span class="bar-title">Select Language</span>
+    </div>
+
+    <div class="language-content">
+      <div class="language-header">
+        <span class="language-icon">🌐</span>
+        <h2 class="language-title">Choose Remedy Language</h2>
+        <p class="language-subtitle">Select the language for treatment recommendations</p>
+      </div>
+
+      <div class="language-option ripple" onclick="selectLanguage('en')">
+        <span class="language-option-flag">🇬🇧</span>
+        <div class="language-option-info">
+          <div class="language-option-name">English</div>
+          <div class="language-option-native">Treatment details in English</div>
+        </div>
+        <span class="language-option-arrow">›</span>
+      </div>
+
+      <div class="language-option ripple" onclick="selectLanguage('ta')">
+        <span class="language-option-flag">🇮🇳</span>
+        <div class="language-option-info">
+          <div class="language-option-name">தமிழ் (Tamil)</div>
+          <div class="language-option-native">தமிழில் சிகிச்சை விவரங்கள்</div>
+        </div>
+        <span class="language-option-arrow">›</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       5. PROCESSING SCREEN
+       ============================================ -->
+  <section id="processingScreen" class="screen processing-screen">
+    <div class="processing-bg-orb"></div>
+    <div class="processing-bg-orb"></div>
+    <div class="processing-bg-orb"></div>
+
+    <div class="processing-content">
+      <div class="processing-spinner">
+        <div class="ring"></div>
+        <div class="ring"></div>
+        <div class="ring"></div>
+        <div class="center-dot"></div>
+      </div>
+      <h2 class="processing-title" id="processingTitle">Analyzing Plant...</h2>
+      <p class="processing-subtitle" id="processingSubtitle">Running AI diagnosis</p>
+
+      <div class="processing-steps">
+        <div class="processing-step active" id="step1">
+          <span class="processing-step-dot"></span>
+          <span>Preparing image...</span>
+        </div>
+        <div class="processing-step" id="step2">
+          <span class="processing-step-dot"></span>
+          <span>Running AI model...</span>
+        </div>
+        <div class="processing-step" id="step3">
+          <span class="processing-step-dot"></span>
+          <span>Identifying disease...</span>
+        </div>
+        <div class="processing-step" id="step4">
+          <span class="processing-step-dot"></span>
+          <span>Fetching remedies...</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       6. RESULT SCREEN
+       ============================================ -->
+  <section id="resultScreen" class="screen result-screen">
+    <div class="result-image-section">
+      <img id="resultImage" alt="Analyzed leaf" src="">
+      <div class="result-image-overlay"></div>
+      <div class="app-bar light">
+        <button class="back-btn" onclick="navigateTo('homeScreen')">‹</button>
+        <span class="bar-title">Diagnosis Result</span>
+      </div>
+      <div class="result-badge-row">
+        <span class="result-badge" id="resultStatusBadge">Diseased</span>
+        <span class="result-badge confidence-badge" id="resultConfBadge">95% Confidence</span>
+      </div>
+    </div>
+
+    <!-- Disease Identification Card -->
+    <div class="result-info-card">
+      <div class="result-crop-name" id="resultCropName">TOMATO</div>
+      <div class="result-disease-name" id="resultDiseaseName">Early Blight</div>
+      <span class="disease-type-badge type-fungal" id="resultDiseaseType">Fungal Disease</span>
+      <div class="confidence-bar-container">
+        <div class="confidence-bar-fill" id="resultConfBar" style="width: 0%;"></div>
+      </div>
+      <div class="confidence-label">
+        <span>Confidence</span>
+        <span id="resultConfPercent">95%</span>
+      </div>
+    </div>
+
+    <!-- Unknown warning hidden by default -->
+    <div class="unknown-warning-card hidden" id="unknownWarning">
+      <div class="unknown-warning-icon">⚠️</div>
+      <div class="unknown-warning-title">Unknown Disease</div>
+      <div class="unknown-warning-text">Confidence is too low. Please consult an agricultural expert for proper diagnosis.</div>
+    </div>
+
+    <!-- Treatment & Remedies Section -->
+    <div class="remedy-section" id="remedySection">
+      <h3 class="remedy-section-title">💊 Treatment & Remedies</h3>
+
+      <div class="remedy-card" id="remedyChemical">
+        <div class="remedy-card-header">
+          <div class="remedy-card-icon chemical">💊</div>
+          <span class="remedy-card-label">Chemical Treatment</span>
+        </div>
+        <p class="remedy-card-text" id="remedyChemicalText">Loading...</p>
+      </div>
+
+      <div class="remedy-card" id="remedyOrganic">
+        <div class="remedy-card-header">
+          <div class="remedy-card-icon organic">🌿</div>
+          <span class="remedy-card-label">Organic Treatment</span>
+        </div>
+        <p class="remedy-card-text" id="remedyOrganicText">Loading...</p>
+      </div>
+
+      <div class="remedy-card" id="remedyPrevention">
+        <div class="remedy-card-header">
+          <div class="remedy-card-icon prevention">🛡️</div>
+          <span class="remedy-card-label">Prevention Tips</span>
+        </div>
+        <p class="remedy-card-text" id="remedyPreventionText">Loading...</p>
+      </div>
+    </div>
+
+    <!-- Severity Guidance Section -->
+    <div class="severity-section" id="severitySection">
+      <h3 class="severity-section-title">📊 Severity Guidance</h3>
+
+      <!-- Low Severity -->
+      <div class="severity-card severity-low">
+        <div class="severity-card-header">
+          <span class="severity-dot severity-dot-low"></span>
+          <span class="severity-card-title">🟢 Low Severity</span>
+        </div>
+        <div class="severity-card-body">
+          <div class="severity-row">
+            <span class="severity-row-label">💧 Dosage</span>
+            <span class="severity-row-value" id="sevLowDosage">Use 50–75% of recommended dosage</span>
+          </div>
+          <div class="severity-row">
+            <span class="severity-row-label">🕐 Frequency</span>
+            <span class="severity-row-value" id="sevLowFrequency">Apply once in 7–10 days</span>
+          </div>
+          <div class="severity-row">
+            <span class="severity-row-label">🌾 Coverage</span>
+            <span class="severity-row-value" id="sevLowCoverage">Apply only to affected leaves</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Medium Severity -->
+      <div class="severity-card severity-medium">
+        <div class="severity-card-header">
+          <span class="severity-dot severity-dot-medium"></span>
+          <span class="severity-card-title">🟡 Medium Severity</span>
+        </div>
+        <div class="severity-card-body">
+          <div class="severity-row">
+            <span class="severity-row-label">💧 Dosage</span>
+            <span class="severity-row-value" id="sevMedDosage">Use standard recommended dosage</span>
+          </div>
+          <div class="severity-row">
+            <span class="severity-row-label">🕐 Frequency</span>
+            <span class="severity-row-value" id="sevMedFrequency">Apply every 5–7 days</span>
+          </div>
+          <div class="severity-row">
+            <span class="severity-row-label">🌾 Coverage</span>
+            <span class="severity-row-value" id="sevMedCoverage">Cover entire plant</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- High Severity -->
+      <div class="severity-card severity-high">
+        <div class="severity-card-header">
+          <span class="severity-dot severity-dot-high"></span>
+          <span class="severity-card-title">🔴 High Severity</span>
+        </div>
+        <div class="severity-card-body">
+          <div class="severity-row">
+            <span class="severity-row-label">💧 Dosage</span>
+            <span class="severity-row-value" id="sevHighDosage">Use full recommended dosage</span>
+          </div>
+          <div class="severity-row">
+            <span class="severity-row-label">🕐 Frequency</span>
+            <span class="severity-row-value" id="sevHighFrequency">Apply every 3–5 days</span>
+          </div>
+          <div class="severity-row">
+            <span class="severity-row-label">🌾 Coverage</span>
+            <span class="severity-row-value" id="sevHighCoverage">Cover entire crop</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="scan-another-btn ripple" onclick="navigateTo('homeScreen')">
+      🔄 Scan Another Leaf
+    </button>
+  </section>
+
+  <!-- ============================================
+       7. HISTORY SCREEN
+       ============================================ -->
+  <section id="historyScreen" class="screen history-screen">
+    <div class="history-header-section">
+      <div class="status-bar light">
+        <span>20:00</span>
+        <div class="status-bar-icons">
+          <span>📶</span><span>🔋</span>
+        </div>
+      </div>
+      <h2 class="history-title">Scan History</h2>
+      <p class="history-count" id="historyCount">0 previous scans</p>
+    </div>
+
+    <div class="history-list" id="historyList">
+      <!-- Dynamically populated -->
+    </div>
+
+    <div class="empty-state" id="historyEmpty">
+      <div class="empty-state-icon">🔍</div>
+      <h3 class="empty-state-title">No Scans Yet</h3>
+      <p class="empty-state-text">Your scan history will appear here. Start by capturing or uploading a leaf image.</p>
+    </div>
+  </section>
+
+  <!-- ============================================
+       BOTTOM NAVIGATION
+       ============================================ -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" id="navHome" onclick="navigateTo('homeScreen')">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Home</span>
+    </button>
+    <button class="nav-item" id="navHistory" onclick="navigateTo('historyScreen')">
+      <span class="nav-icon">📋</span>
+      <span class="nav-label">History</span>
+    </button>
+  </nav>
+
+</div>
+
+<!-- TensorFlow.js for inference -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
